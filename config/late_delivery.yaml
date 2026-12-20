@@ -1,0 +1,22 @@
+# Predict, for every order placed in the last 14 days before an anchor time and still
+# in transit at that time, whether it will be delivered after the promised date.
+# (A first version without the in-transit filter leaked: orders already delivered by the
+# anchor are never late. See README.)
+database: olist_database.yaml
+entity_table: orders
+entity_col: order_id
+time_col: timestamp
+target_col: late
+task_type: binary_classification
+timedelta: 14 days
+num_eval_timestamps: 1
+val_timestamp: '2018-06-15 00:00:00'
+test_timestamp: '2018-08-15 00:00:00'
+query: |
+  SELECT timestamp, orders.order_id AS order_id, MAX(deliveries.late) AS late
+  FROM timestamp_df, orders, deliveries
+  WHERE deliveries.order_id = orders.order_id
+    AND orders.order_purchase_timestamp > timestamp - INTERVAL '{timedelta}'
+    AND orders.order_purchase_timestamp <= timestamp
+    AND deliveries.delivered_ts > timestamp
+  GROUP BY timestamp, orders.order_id

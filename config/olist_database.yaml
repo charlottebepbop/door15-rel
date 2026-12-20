@@ -1,0 +1,46 @@
+# Linked Olist tables written by src/prepare_data.py (no flattening).
+# deliveries is the outcome log: its time column is the delivery time, so features built
+# from it only use deliveries that finished before each prediction time.
+people:
+  pkey: customer_unique_id
+  path: people.csv
+customers:
+  pkey: customer_id
+  path: customers.csv
+  fkeys:
+    customer_unique_id: people
+sellers:
+  pkey: seller_id
+  path: sellers.csv
+product_category:
+  pkey: product_category_name
+  path: product_category.csv
+products:
+  pkey: product_id
+  path: products.csv
+  fkeys:
+    product_category_name: product_category
+orders:
+  pkey: order_id
+  time_col: order_purchase_timestamp
+  path: orders.csv
+  fkeys:
+    customer_id: customers
+order_items:
+  time_col: purchase_ts
+  path: order_items.csv
+  fkeys:
+    order_id: orders
+    product_id: products
+    seller_id: sellers
+order_payments:
+  time_col: purchase_ts
+  path: order_payments.csv
+  fkeys:
+    order_id: orders
+deliveries:
+  time_col: delivered_ts
+  path: deliveries.csv
+  fkeys:
+    order_id: orders
+    seller_id: sellers

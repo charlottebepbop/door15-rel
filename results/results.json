@@ -1,0 +1,162 @@
+{
+ "n_test": 2203,
+ "n_pos": 321,
+ "base_rate": 0.1457103949160236,
+ "overdue_share": 0.033590558329550615,
+ "overdue_pos_rate": 1.0,
+ "not_overdue_pos_rate": 0.11601690934711131,
+ "models": {
+  "TabPFN-Rel (linked tables, hosted)": {
+   "roc_auc": 0.8681888757568835,
+   "roc_auc_ci": [
+    0.8460526013785681,
+    0.8914325665273158
+   ],
+   "ap": 0.6791716489254637,
+   "ap_ci": [
+    0.6317161044809058,
+    0.7254040085055293
+   ],
+   "recall_top10": 0.49221183800623053,
+   "lift_top10": 4.928830359671481,
+   "roc_auc_not_yet_overdue": 0.8289355367491729
+  },
+  "TabPFN on hand-flattened table + seller history": {
+   "roc_auc": 0.8659078795342662,
+   "roc_auc_ci": [
+    0.8439704235889528,
+    0.8897394748171555
+   ],
+   "ap": 0.6806934403290988,
+   "ap_ci": [
+    0.6332223702063567,
+    0.7261323861184361
+   ],
+   "recall_top10": 0.5015576323987538,
+   "lift_top10": 5.022415746247522,
+   "roc_auc_not_yet_overdue": 0.8257409853416341
+  },
+  "TabPFN on hand-flattened table, order-only features": {
+   "roc_auc": 0.8352154035112113,
+   "roc_auc_ci": [
+    0.8070140161204429,
+    0.8636174018470547
+   ],
+   "ap": 0.6610429097880315,
+   "ap_ci": [
+    0.6123930894809227,
+    0.7085276256352807
+   ],
+   "recall_top10": 0.5015576323987538,
+   "lift_top10": 5.022415746247522,
+   "roc_auc_not_yet_overdue": 0.7858510414022466
+  },
+  "LightGBM on hand-flattened table + seller history": {
+   "roc_auc": 0.8664806115321076,
+   "roc_auc_ci": [
+    0.8442569346974401,
+    0.8889181711757557
+   ],
+   "ap": 0.6596318221475765,
+   "ap_ci": [
+    0.6072153200357663,
+    0.7092201547902643
+   ],
+   "recall_top10": 0.5109034267912772,
+   "lift_top10": 5.116001132823563,
+   "roc_auc_not_yet_overdue": 0.8277717304788169
+  },
+  "LightGBM on hand-flattened table, order-only features": {
+   "roc_auc": 0.8228933890836618,
+   "roc_auc_ci": [
+    0.7935626373187351,
+    0.8503129920288295
+   ],
+   "ap": 0.6218553165797165,
+   "ap_ci": [
+    0.5679391118733395,
+    0.6738587452855391
+   ],
+   "recall_top10": 0.5046728971962616,
+   "lift_top10": 5.053610875106202,
+   "roc_auc_not_yet_overdue": 0.7711539537144996
+  },
+  "Rule: already past the promised date": {
+   "roc_auc": 0.6152647975077882,
+   "roc_auc_ci": [
+    0.59375,
+    0.6400638025073265
+   ],
+   "ap": 0.3426494316020493,
+   "ap_ci": [
+    0.30231576974920116,
+    0.3859483621437171
+   ],
+   "recall_top10": 0.2834890965732087,
+   "lift_top10": 2.8387567261399034,
+   "roc_auc_not_yet_overdue": NaN
+  }
+ },
+ "paired_vs_rel": {
+  "TabPFN on hand-flattened table + seller history": {
+   "auc_diff_mean": 0.0024428053658675946,
+   "auc_diff_ci": [
+    -0.008185477960889856,
+    0.013345993354915063
+   ],
+   "ap_diff_mean": -0.0010314163328194311,
+   "ap_diff_ci": [
+    -0.014451446016673202,
+    0.012160321240969087
+   ]
+  },
+  "TabPFN on hand-flattened table, order-only features": {
+   "auc_diff_mean": 0.03287635407835993,
+   "auc_diff_ci": [
+    0.01608876448619636,
+    0.04988122945748356
+   ],
+   "ap_diff_mean": 0.018431163813357646,
+   "ap_diff_ci": [
+    0.0010338602619923173,
+    0.035693603433885314
+   ]
+  },
+  "LightGBM on hand-flattened table + seller history": {
+   "auc_diff_mean": 0.0018171386719227829,
+   "auc_diff_ci": [
+    -0.010259334047624327,
+    0.013849124856629163
+   ],
+   "ap_diff_mean": 0.01906724534445558,
+   "ap_diff_ci": [
+    -0.0017303089808165997,
+    0.04096297183986923
+   ]
+  },
+  "LightGBM on hand-flattened table, order-only features": {
+   "auc_diff_mean": 0.04535704650265086,
+   "auc_diff_ci": [
+    0.027660695317644684,
+    0.0631582086315332
+   ],
+   "ap_diff_mean": 0.056320926445659156,
+   "ap_diff_ci": [
+    0.03135967063377352,
+    0.08368296328785599
+   ]
+  },
+  "Rule: already past the promised date": {
+   "auc_diff_mean": 0.2526350116165625,
+   "auc_diff_ci": [
+    0.2271093929167562,
+    0.2775034004292034
+   ],
+   "ap_diff_mean": 0.3365808978526805,
+   "ap_diff_ci": [
+    0.29688881003519835,
+    0.3753678059085055
+   ]
+  }
+ }
+}

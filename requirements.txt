@@ -1,0 +1,11 @@
+lightgbm==4.7.0
+numpy==2.5.5
+pandas==2.3.3
+relarena-core==0.0.7
+relbench==2.1.2
+scikit-learn==1.6.1
+tabpfn==10.5.0
+tabpfn-client==0.11.6
+tabpfn-common-utils==0.2.23
+tabpfn-extensions==0.7.0
+tabpfn-rel==0.0.7

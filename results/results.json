@@ -5,7 +5,24 @@
  "overdue_share": 0.033590558329550615,
  "overdue_pos_rate": 1.0,
  "not_overdue_pos_rate": 0.11601690934711131,
+ "top10_k": 220,
  "models": {
+  "Rule: earliest promised delivery date": {
+   "roc_auc": 0.8817424295092713,
+   "roc_auc_ci": [
+    0.863609161610445,
+    0.8992493803022322
+   ],
+   "ap": 0.6656498150267915,
+   "ap_ci": [
+    0.61895918806703,
+    0.7085833957450859
+   ],
+   "top10_hits": 157,
+   "recall_top10": 0.48909657320872274,
+   "lift_top10": 4.8976352308128,
+   "roc_auc_not_yet_overdue": 0.8463130359209557
+  },
   "TabPFN-Rel (linked tables, hosted)": {
    "roc_auc": 0.8681888757568835,
    "roc_auc_ci": [
@@ -17,6 +34,7 @@
     0.6317161044809058,
     0.7254040085055293
    ],
+   "top10_hits": 158,
    "recall_top10": 0.49221183800623053,
    "lift_top10": 4.928830359671481,
    "roc_auc_not_yet_overdue": 0.8289355367491729
@@ -32,11 +50,12 @@
     0.6332223702063567,
     0.7261323861184361
    ],
+   "top10_hits": 161,
    "recall_top10": 0.5015576323987538,
    "lift_top10": 5.022415746247522,
    "roc_auc_not_yet_overdue": 0.8257409853416341
   },
-  "TabPFN on hand-flattened table, order-only features": {
+  "TabPFN on hand-flattened table, without delivery history": {
    "roc_auc": 0.8352154035112113,
    "roc_auc_ci": [
     0.8070140161204429,
@@ -47,6 +66,7 @@
     0.6123930894809227,
     0.7085276256352807
    ],
+   "top10_hits": 161,
    "recall_top10": 0.5015576323987538,
    "lift_top10": 5.022415746247522,
    "roc_auc_not_yet_overdue": 0.7858510414022466
@@ -62,11 +82,12 @@
     0.6072153200357663,
     0.7092201547902643
    ],
+   "top10_hits": 164,
    "recall_top10": 0.5109034267912772,
    "lift_top10": 5.116001132823563,
    "roc_auc_not_yet_overdue": 0.8277717304788169
   },
-  "LightGBM on hand-flattened table, order-only features": {
+  "LightGBM on hand-flattened table, without delivery history": {
    "roc_auc": 0.8228933890836618,
    "roc_auc_ci": [
     0.7935626373187351,
@@ -77,6 +98,7 @@
     0.5679391118733395,
     0.6738587452855391
    ],
+   "top10_hits": 162,
    "recall_top10": 0.5046728971962616,
    "lift_top10": 5.053610875106202,
    "roc_auc_not_yet_overdue": 0.7711539537144996
@@ -92,12 +114,30 @@
     0.30231576974920116,
     0.3859483621437171
    ],
+   "top10_hits": 91,
    "recall_top10": 0.2834890965732087,
    "lift_top10": 2.8387567261399034,
-   "roc_auc_not_yet_overdue": NaN
+   "roc_auc_not_yet_overdue": null
   }
  },
  "paired_vs_rel": {
+  "Rule: earliest promised delivery date": {
+   "auc_diff_mean": -0.01307345325158113,
+   "auc_diff_ci": [
+    -0.02697469135852807,
+    0.0007434669234275659
+   ],
+   "ap_diff_mean": 0.01435137204973541,
+   "ap_diff_ci": [
+    -0.004977621653839742,
+    0.03289204364089954
+   ],
+   "auc_not_yet_overdue_diff_mean": -0.01721296100093992,
+   "auc_not_yet_overdue_diff_ci": [
+    -0.033864798626456895,
+    -0.0008518784975939675
+   ]
+  },
   "TabPFN on hand-flattened table + seller history": {
    "auc_diff_mean": 0.0024428053658675946,
    "auc_diff_ci": [
@@ -108,9 +148,14 @@
    "ap_diff_ci": [
     -0.014451446016673202,
     0.012160321240969087
+   ],
+   "auc_not_yet_overdue_diff_mean": 0.0033281170368166,
+   "auc_not_yet_overdue_diff_ci": [
+    -0.010964389946032726,
+    0.01643494194260767
    ]
   },
-  "TabPFN on hand-flattened table, order-only features": {
+  "TabPFN on hand-flattened table, without delivery history": {
    "auc_diff_mean": 0.03287635407835993,
    "auc_diff_ci": [
     0.01608876448619636,
@@ -120,6 +165,11 @@
    "ap_diff_ci": [
     0.0010338602619923173,
     0.035693603433885314
+   ],
+   "auc_not_yet_overdue_diff_mean": 0.04350240211601581,
+   "auc_not_yet_overdue_diff_ci": [
+    0.022003562025336078,
+    0.06503142015754099
    ]
   },
   "LightGBM on hand-flattened table + seller history": {
@@ -132,9 +182,14 @@
    "ap_diff_ci": [
     -0.0017303089808165997,
     0.04096297183986923
+   ],
+   "auc_not_yet_overdue_diff_mean": 0.0013368906671947594,
+   "auc_not_yet_overdue_diff_ci": [
+    -0.014456957805070877,
+    0.016141842669824987
    ]
   },
-  "LightGBM on hand-flattened table, order-only features": {
+  "LightGBM on hand-flattened table, without delivery history": {
    "auc_diff_mean": 0.04535704650265086,
    "auc_diff_ci": [
     0.027660695317644684,
@@ -144,6 +199,11 @@
    "ap_diff_ci": [
     0.03135967063377352,
     0.08368296328785599
+   ],
+   "auc_not_yet_overdue_diff_mean": 0.058110891314541745,
+   "auc_not_yet_overdue_diff_ci": [
+    0.03437317914209565,
+    0.07935911060054067
    ]
   },
   "Rule: already past the promised date": {
@@ -156,7 +216,9 @@
    "ap_diff_ci": [
     0.29688881003519835,
     0.3753678059085055
-   ]
+   ],
+   "auc_not_yet_overdue_diff_mean": null,
+   "auc_not_yet_overdue_diff_ci": null
   }
  }
 }

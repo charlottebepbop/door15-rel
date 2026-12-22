@@ -1,71 +1,90 @@
-# Which in-transit orders will arrive late? TabPFN-Rel on nine linked Olist tables
+# Which outstanding orders will arrive late? TabPFN-Rel on nine linked Olist tables
 
 Entry for Advent of TabPFN-4, Door 15 (TabPFN-Rel Challenge), track "Apply it".
 
 ## What it does
 
-The public Olist e-commerce data comes as separate linked tables: orders, order items, payments, customers, sellers, products, product categories, and a log of finished deliveries. This repo gives those nine tables to TabPFN-Rel as they are, with foreign keys and time columns declared in one YAML file. No join into a single table is written by hand for the TabPFN-Rel run.
+The public Olist e-commerce data comes as nine linked tables: orders, order items, payments, customers, people, sellers, products, product categories, and a log of finished deliveries. This repo passes those nine tables to TabPFN-Rel with foreign keys and time columns declared in one YAML file. No manual feature joins are written for the TabPFN-Rel run.
 
-**Task.** Pick a date (an anchor). Take every order placed in the 14 days before it that has not been delivered yet. Predict whether it will arrive after its promised date. The test anchor is 2018-08-15. Training anchors step back in 14-day blocks from 2018-06-15, so the model never trains on the test period.
+**Task.** Pick a date (an anchor). Take every order placed in the 14 days before it that has not been delivered yet. Predict whether it will arrive after its promised date. The test anchor is 2018-08-15. Training anchors step back in 14-day blocks from 2018-06-15 (validation anchor), keeping the test period separate.
 
-**Why it is relational.** The best signal about a late order sits in other tables: how the seller's earlier deliveries went, what else that customer ordered, what the items weigh. The seller history is the hard part to hand-flatten, because every anchor needs its own leak-free cut of the delivery log.
+**Why it is relational.** Delivery outcomes sit in other tables: how a seller's earlier deliveries went, what else a customer ordered, and what the items weigh. To estimate seller reliability for an order, the model follows orders -> items -> sellers -> historical deliveries, using deliveries completed before the prediction date.
 
-**Comparison on the same orders and the same split:**
+**Comparison on the same 2,203-order test cohort:**
+- A scheduling rule: rank outstanding orders by earliest promised delivery date (no training).
 - TabPFN-Rel on the linked tables (hosted API, `TabPFNRel(model="client")`).
-- TabPFN on a table I flattened by hand, with and without seller delivery history.
+- TabPFN on a table flattened by hand, with and without delivery history.
 - LightGBM on the same two hand-flattened tables.
-- A one-line rule: an order already past its promised date is late.
+- A binary rule: flag orders already past their promised date at the anchor.
 
 ## How TabPFN-Rel is accessed
 
-`pip install "tabpfn-rel[api]==0.0.7"` (Python 3.12), then `TabPFNRel(model="client")` with the hosted TabPFN API. The docs describe it as a harness that builds features by deep feature synthesis over the foreign keys (up to four hops) and sends the flat result to TabPFN for in-context prediction. In this run the cached feature matrix had 485 columns. So "without flattening by hand" means the library does the flattening from the schema.
+Install from pinned `requirements.txt` (Python 3.12, `tabpfn-rel==0.0.7`), then call `TabPFNRel(model="client")` with the hosted TabPFN API. The library runs deep feature synthesis over the foreign keys (up to four hops) and sends the flattened matrix to TabPFN for in-context prediction. In this run, the cached feature matrix had 485 columns. The library automates the flattening from the YAML schema.
 
 ## How to run
 
-Needs Python 3.12, `uv`, and the public Olist CSVs from Kaggle (`olistbr/brazilian-ecommerce`) in `data/olist/`.
+### 1. Offline reproduction from saved predictions (zero API credits)
+
+All prediction CSVs and test-cohort timestamps live in `results/`. You can verify every metric, paired bootstrap interval, and README table offline without Kaggle downloads or a TabPFN token:
+
+```bash
+python src/evaluate.py        # rescores results/*_preds.csv -> results/results.json and results/results.md
+python src/build_readme.py    # refreshes README.md from results/results.md
+```
+
+### 2. Full end-to-end rerun (uses hosted API quota)
+
+Needs Python 3.12, `uv`, `TABPFN_TOKEN`, and the public Olist CSVs from Kaggle (`olistbr/brazilian-ecommerce`) in `data/olist/`.
 
 ```bash
 export TABPFN_TOKEN=...      # your Prior Labs token, never commit it
 ./run_all.sh data/olist
 ```
 
-Environment variable names: `TABPFN_TOKEN` (hosted TabPFN and TabPFN-Rel). Nothing else is read.
+Environment variable names: `TABPFN_TOKEN` (hosted TabPFN and TabPFN-Rel). Nothing else is read. Note that `run_all.sh` runs a fresh pass and does not recreate the archived `results/leaky_first_attempt/` folder.
 
 Files:
-- `src/prepare_data.py`: splits the raw CSVs into the nine tables, adds purchase timestamps to items and payments, and builds the `deliveries` log whose time column is the delivery time.
-- `config/olist_database.yaml` and `config/late_delivery.yaml`: the schema and the task, including the label query.
+- `src/prepare_data.py`: builds the nine tables from raw Olist CSVs, adds purchase timestamps to items and payments, and builds the `deliveries` log with delivery timestamps.
+- `config/olist_database.yaml` and `config/late_delivery.yaml`: schema and task definition, including the label query.
 - `src/run_rel.py`: fits and predicts with TabPFN-Rel.
-- `src/flat_baselines.py`: hand-flattened features, LightGBM and TabPFN.
-- `src/evaluate.py`: one scoring script for every model, with bootstrap intervals.
+- `src/flat_baselines.py`: hand-flattened features, LightGBM, and flat TabPFN.
+- `src/evaluate.py`: offline scoring script for all models and baselines, with cohort assertions and paired bootstrap intervals.
+- `src/build_readme.py`: injects `results/results.md` into `README.template.md` to produce `README.md`.
 
 ## Results
 
-All numbers below are printed by `src/evaluate.py` (see `results/results.md`).
+All numbers below are generated by `src/evaluate.py` from the saved prediction files (see `results/results.md` and `results/results.json`).
 
 {{RESULTS}}
 
 ## What I found
 
-- TabPFN-Rel matches the best hand-built pipeline. Against TabPFN on my flat table with seller history, the paired difference is within noise on both ROC-AUC and AP (confidence intervals include zero).
-- It clearly beats flat tables that only use the order's own fields. That gap is the value of the linked history.
-- Against LightGBM with seller history, ROC-AUC is the same. The AP difference is positive but its interval includes zero.
-- The rule for orders already past the promised date is a weak baseline, and every model beats it.
-- TabPFN-Rel reached the level of my hand-built seller history pipeline from the YAML schema alone.
+- **A simple deadline heuristic beats every trained model on ROC-AUC.** Ranking outstanding orders by earliest promised delivery date scores 0.882 ROC-AUC (0.846 on not-yet-overdue orders) and 0.666 AP with zero training. Paired bootstrap for TabPFN-Rel minus earliest promised date gives -0.013 ROC-AUC (95% CI -0.027 to +0.001), +0.014 AP (95% CI -0.005 to +0.033), and -0.017 not-yet-overdue AUC (95% CI -0.034 to -0.001). Neither full-cohort difference establishes superiority for ML over the deadline heuristic.
+- **TabPFN-Rel matches the hand-built delivery-history pipelines.** Against TabPFN on the flat table with seller history, there is no detectable difference on ROC-AUC (+0.002, CI -0.008 to +0.013), AP (-0.001, CI -0.014 to +0.012), or not-yet-overdue AUC (+0.003, CI -0.011 to +0.016). Against LightGBM with seller history, there is also no detectable difference on ROC-AUC (+0.002, CI -0.010 to +0.014) or AP (+0.019, CI -0.002 to +0.041).
+- **Top-10% capture is slightly higher for the flat history models.** In the top 220 flagged orders, TabPFN-Rel captured 158 late orders, compared with 164 for LightGBM + seller history, 161 for TabPFN + seller history, and 157 for the earliest-promised-date rule.
+- **Delivery history drives the gain over flat models without history.** TabPFN-Rel clearly outperforms both flat baselines without delivery history on ROC-AUC (+0.033 vs flat TabPFN, +0.045 vs LightGBM) and AP (+0.018 and +0.056).
+- **Takeaway.** Automated relational feature synthesis from a YAML schema reached the level of a hand-built delivery-history pipeline, while a straightforward earliest-deadline rule exposed the ceiling of both on this task.
 
-## A leak I hit and fixed
+## Known Audit Findings & Planned Leak-Free Rerun (1 Jan 2027)
 
-My first task definition took every order placed in the window, delivered or not. TabPFN-Rel scored a test ROC-AUC of 0.955 and AP of 0.847 on that version (log kept in `results/leaky_first_attempt/`). That was too good. Orders already delivered by the anchor are never late, and the delivery log shows them. The final task keeps only orders still in transit at the anchor. All results above use the fixed version.
+An independent code and data audit of commit `3a779f4` identified four methodological issues in the saved run. The full leak-free rerun is scheduled for **1 January 2027** (when hosted TabPFN API quota resets, ahead of the 5 January challenge close). Every finding below is verified directly against the local Olist data and cached DFS matrices:
+
+1. **Customer and people table leakage (`src/prepare_data.py:38-40`):** `customers` and `people` were exported without timestamps. Depth-4 DFS built `d4__orders.customers.people.COUNT(customers)`, counting customer records across the full dataset including future orders. This exposed subsequent purchases on **1,454 training rows** and **10 test rows**. *1 Jan fix:* timestamp `customers` with purchase timestamps and declare the time column in the schema (or remove `people`), rebuild the cache, and rerun.
+2. **Shipping-limit approval leakage (`src/prepare_data.py:31-36`):** `order_items` used purchase timestamps and treated `shipping_limit_days` as known at purchase. In the test cohort, **116 orders** were approved after the 2018-08-15 anchor; for **95** of them, the minimum `shipping_limit_date` matches `order_approved_at` to the exact second (offset by whole days). *1 Jan fix:* remove `shipping_limit_days` or censor it by approval time.
+3. **Unequal training cohorts:** TabPFN-Rel refits on train + validation (**58,835 rows**, including the 2018-06-15 anchor), whereas the flat baselines train on **56,954 rows** stopping at 2018-06-01 (and **3** of those flat training rows were delivered after 2018-08-15). All models are scored on the same 2,203-order test cohort, so the comparison is same-test-cohort rather than identical training data. *1 Jan fix:* align training anchors and exclude training outcomes finalized after the training cutoff.
+4. **Midnight-timestamp late label and cohort boundary:** Olist stores `order_estimated_delivery_date` at `00:00:00`. Strict timestamp comparison (`delivered > estimated`) labels **86 of the 321** positive test orders as late even though they arrived on the promised calendar date. In addition, **35** test orders promised on 2018-08-15 are marked not yet overdue at midnight, and **718 of the 2,203** outstanding test orders had not yet been handed to the carrier at the anchor. *1 Jan fix:* switch to a calendar-day late definition (`delivered_date > promised_date`) and rerun all models.
+
+## A leak I hit and fixed earlier
+
+My first task definition included every order placed in the 14-day window, delivered or not (3,937 test orders). TabPFN-Rel scored 0.955 ROC-AUC and 0.847 AP on that version (archived in `results/leaky_first_attempt/`). Of the 1,734 completed orders removed by the outstanding-order filter, 182 were late. The leak occurred because outcomes for already-delivered orders were observable in the delivery log at the anchor date. Restricting that original model's predictions to the final 2,203 outstanding orders gives 0.872 ROC-AUC and 0.683 AP.
 
 ## Limitations
 
-- One test anchor (2018-08-15) and one seed. The intervals come from resampling those test orders. They do not cover a different time period.
-- The test cohort is small: see the counts in the results section.
-- The late rate shifts a lot over time in this data (the training, validation and test anchors had different late rates), so no model here is calibrated for another period.
-- Only orders with a recorded delivery are labelled. Cancelled and never-delivered orders are not in the cohort. The "in transit" filter uses the fact that no delivery was recorded by the anchor.
-- My flat tables are hand-built and the LightGBM is not tuned. A stronger baseline could narrow the gaps.
-- Hand-flattened features use seller history as of the anchor, which mirrors how TabPFN-Rel cuts time. They include order age at the anchor. TabPFN-Rel gets both timestamps and can derive it.
-- TabPFN-Rel's training rows and my flat training rows differ by a few orders (see `results/run_rel.log` and `src/flat_baselines.py` output). I did not trace why.
-- TabPFN-Rel also builds a history of earlier labels. For training rows, those earlier labels can include outcomes that finish after the row's anchor. The test features cannot, because the test anchor uses only labels up to the validation date. This can hurt the test score. It cannot raise it.
-- No graph neural network baseline. Only one dataset.
-- The hosted API was used for TabPFN-Rel and for the flat TabPFN runs. Each ran once, apart from the discarded leaky first TabPFN-Rel run. Rate limits did not block anything.
-- TabPFN-Rel is an alpha release (v0.0.7).
+- One test anchor (2018-08-15) and one seed. Bootstrap intervals resample the 2,203 test orders and do not measure variation across dates.
+- Late rates shift substantially across time in Olist, so probabilities are not calibrated for other periods.
+- Only orders with a recorded delivery are labelled. Cancelled and never-delivered orders are excluded. The outstanding filter keeps orders with no recorded delivery by the anchor.
+- Flat tables are hand-built and LightGBM uses default hyperparameters without tuning.
+- Target-history columns from TabPFN-Rel: 39 non-delivery target-related columns appeared in the cached DFS matrices, and 0 of them varied in either `phase-outer` or `phase-predict`.
+- No graph neural network baseline and one dataset only.
+- Hosted API was used for TabPFN-Rel and flat TabPFN (one run each, aside from the archived leaky first run).
+- TabPFN-Rel is an alpha release (`v0.0.7`).
